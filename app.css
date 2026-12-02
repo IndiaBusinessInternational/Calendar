@@ -294,3 +294,30 @@ body.layer-open { overflow: hidden; }
   .cards { grid-template-columns: repeat(3, 1fr); }
   .card { break-inside: avoid; }
 }
+
+/* ── religions: one colour each, used in the month grid, lists, chips and the year view ── */
+:root { --r-hindu: #c2410c; --r-muslim: #15803d; --r-christian: #6d28d9; --r-sikh: #1d4ed8; --r-jain: #db2777; --r-buddhist: #a16207; --r-parsi: #0f766e; --r-national: #475569; }
+:root[data-theme="dark"] { --r-hindu: #fb923c; --r-muslim: #4ade80; --r-christian: #c4b5fd; --r-sikh: #93c5fd; --r-jain: #f9a8d4; --r-buddhist: #fcd34d; --r-parsi: #5eead4; --r-national: #cbd5e1; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --r-hindu: #fb923c; --r-muslim: #4ade80; --r-christian: #c4b5fd; --r-sikh: #93c5fd; --r-jain: #f9a8d4; --r-buddhist: #fcd34d; --r-parsi: #5eead4; --r-national: #cbd5e1; } }
+.r-hindu { --rc: var(--r-hindu); } .r-muslim { --rc: var(--r-muslim); } .r-christian { --rc: var(--r-christian); } .r-sikh { --rc: var(--r-sikh); }
+.r-jain { --rc: var(--r-jain); } .r-buddhist { --rc: var(--r-buddhist); } .r-parsi { --rc: var(--r-parsi); } .r-national { --rc: var(--r-national); }
+.cell .fn[class*="r-"] { color: var(--rc); }
+.cell .rbar { display: flex; gap: 2px; position: absolute; left: 4px; right: 4px; bottom: 3px; height: 3px; pointer-events: none; }
+.cell .rbar i { flex: 1; border-radius: 2px; background: var(--rc); }
+.rdot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--rc); flex: 0 0 auto; }
+.rlegend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; color: var(--ink-2); margin-top: 4px; }
+.rlegend button { display: inline-flex; align-items: center; gap: 5px; border: 0; background: none; padding: 6px 0; color: inherit; font: inherit; cursor: pointer; }
+.chip.rel { border-color: var(--rc); color: var(--rc); background: var(--surface); font-weight: 600; }
+.chip.rel.hol { background: var(--accent-soft); }
+.srcs { margin: 6px 0 0; padding: 0; list-style: none; font-size: 13px; color: var(--ink-2); }
+.srcs li { display: flex; gap: 6px; align-items: baseline; padding: 3px 0; }
+.srcs li .rdot { transform: translateY(1px); }
+.tent-note { display: block; font-size: 13px; color: var(--gold); font-weight: 600; }
+.relchips { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
+.relchips button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-size: 14px; cursor: pointer; }
+.relchips button[aria-pressed="true"] { border-color: var(--rc, var(--brand)); box-shadow: inset 0 0 0 1px var(--rc, var(--brand)); font-weight: 600; }
+.relchips button[aria-pressed="false"] { opacity: .55; }
+.relchips button[aria-pressed="false"] .rdot { background: transparent; box-shadow: inset 0 0 0 2px var(--rc); }
+.frow .fn-dot { margin-right: 6px; }
+.mini .mg button.fest[class*="r-"]::after { background: var(--rc); }
+.card li .rdot { margin-top: 7px; }

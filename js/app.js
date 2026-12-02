@@ -1,7 +1,7 @@
 // IBI Calendar v1.0 — the app. Month, year and festival views; day panchangam; my events; six languages;
 // install, share, backup/restore, print and .ics export. Everything runs on the phone; no server, no cost.
-import { buildYear, dayDetail, wall, DAY, GOWRI_GOOD, OFFICIAL_TN } from './engine.js?v=1.0';
-import { LANGS, names, festName, markName, t, KURAL, GOWRI_ORDER } from './i18n.js?v=1.0';
+import { buildYear, dayDetail, wall, DAY, GOWRI_GOOD, OFFICIAL_TN, RELIGIONS } from './engine.js?v=1.0';
+import { LANGS, names, festName, markName, relName, t, KURAL, GOWRI_ORDER } from './i18n.js?v=1.0';
 
 const VERSION = '1.0';
 const MIN_Y = 1900, MAX_Y = 2125;
@@ -37,7 +37,9 @@ const PLACES = [
 ];
 
 // ── settings ──
-const S = Object.assign({ lang: 'ta', place: 'chennai', custom: null, hol: 'TN' }, LS.get('settings', {}));
+const S = Object.assign({ lang: 'ta', place: 'chennai', custom: null, hol: 'TN', rel: RELIGIONS.slice() }, LS.get('settings', {}));
+if (!Array.isArray(S.rel)) S.rel = RELIGIONS.slice();
+S.rel = S.rel.filter((r) => RELIGIONS.includes(r));
 const saveS = () => LS.set('settings', S);
 const L = () => S.lang;
 const T = (k) => t(k, L());
@@ -73,6 +75,9 @@ const yearCache = {};
 function Y(y) { return buildYear(y, place()); }
 function rec(y, m, d) { const yd = Y(y); const i = yd.first + Math.round((Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 1)) / DAY); return { yd, i, d: yd.days[i] }; }
 const isHol = (f) => f.gov && f.gov.split(' ').includes(S.hol);
+const shown = (f) => S.rel.includes(f.rel);
+const srcText = (f) => T('src_' + (f.src || 'fixed'));
+const relsOf = (list) => [...new Set(list.map((f) => f.rel))];
 const events = () => LS.get('events', []);
 function eventsOn(y, m, d) { return events().filter((e) => { const [ey, em, ed] = e.date.split('-').map(Number); return em === m && ed === d && (e.yearly ? ey <= y : ey === y); }); }
 
@@ -161,12 +166,13 @@ function cellHtml(y, m, d, other) {
   if (r.marks.has('pournami')) ic.push('<span class="pm" title="' + esc(markName('pournami', L())) + '"></span>');
   if (r.marks.has('muhurtham')) ic.push('<span class="st" title="' + esc(markName('muhurtham', L())) + '">★</span>');
   if (eventsOn(y, m, d).length) ic.push('<span class="ev"></span>');
-  const fest = r.fest.slice().sort((a, b) => isHol(b) - isHol(a))[0];
+  const sf = r.fest.filter(shown), fest = sf.slice().sort((a, b) => isHol(b) - isHol(a))[0];
+  const rbar = sf.length ? `<span class="rbar" aria-hidden="true">${relsOf(sf).slice(0, 4).map((x) => `<i class="r-${x}"></i>`).join('')}</span>` : '';
   const minor = !fest && ['pradosham', 'ekadasi', 'sankatahara', 'kiruthigai', 'shashti', 'shivaratri', 'vasthu'].find((k) => r.marks.has(k));
-  const fn = fest ? `<span class="fn">${esc(festName(fest.id, L()))}</span>` : minor ? `<span class="fn nf">${esc(markName(minor, L()))}</span>` : '';
+  const fn = fest ? `<span class="fn r-${fest.rel}">${esc(festName(fest.id, L()))}${sf.length > 1 ? ' +' + (sf.length - 1) : ''}</span>` : minor ? `<span class="fn nf">${esc(markName(minor, L()))}</span>` : '';
   const td = r.td === 1 ? `<span class="td m1">${esc(tamilMonth(r.tm))} 1</span>` : `<span class="td">${r.td}</span>`;
-  const label = `${d} ${monthName(m)} ${y}, ${wkLong()[r.wd]}${fest ? ', ' + festName(fest.id, L()) : ''}`;
-  return `<button type="button" class="${cls.join(' ')}" data-date="${iso(y, m, d)}" aria-label="${esc(label)}"><span class="dn">${d}</span>${td}<span class="ic">${ic.join('')}</span>${fn}</button>`;
+  const label = `${d} ${monthName(m)} ${y}, ${wkLong()[r.wd]}${sf.length ? ', ' + sf.map((f) => festName(f.id, L())).join(', ') : ''}`;
+  return `<button type="button" class="${cls.join(' ')}" data-date="${iso(y, m, d)}" aria-label="${esc(label)}"><span class="dn">${d}</span>${td}<span class="ic">${ic.join('')}</span>${fn}${rbar}</button>`;
 }
 function renderMonth() {
   const { y, m } = cur, el = $('#viewMonth');
@@ -183,11 +189,11 @@ function renderMonth() {
   const yd = Y(y), festRows = [], marks = {};
   for (let d = 1; d <= nd; d++) {
     const r = yd.days[yd.first + Math.round((Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 1)) / DAY)];
-    for (const f of r.fest) festRows.push({ d, r, f });
+    for (const f of r.fest) if (shown(f)) festRows.push({ d, r, f });
     for (const k of r.marks) (marks[k] = marks[k] || []).push(d);
   }
   const sm = monthName(m, 'short');
-  const fl = festRows.length ? festRows.map(({ d, r, f }) => `<li><span class="d">${sm} ${d}</span><button type="button" class="link" data-date="${iso(y, m, d)}">${esc(festName(f.id, L()))}${isHol(f) ? `<span class="tag">${esc(T('govHoliday'))}</span>` : ''}${f.tentative ? `<span class="tag tent" title="${esc(T('tentative'))}">☾</span>` : ''}</button></li>`).join('') : `<li class="note">—</li>`;
+  const fl = festRows.length ? festRows.map(({ d, r, f }) => `<li><span class="d">${sm} ${d}</span><i class="rdot r-${f.rel}" title="${esc(relName(f.rel, L()))}"></i><button type="button" class="link" data-date="${iso(y, m, d)}">${esc(festName(f.id, L()))}${isHol(f) ? `<span class="tag">${esc(T('govHoliday'))}</span>` : ''}${f.tentative ? `<small class="tent-note">☾ ${esc(T('tentative'))}</small>` : ''}</button></li>`).join('') : `<li class="note">—</li>`;
   const order = ['amavasai', 'pournami', 'pradosham', 'ekadasi', 'sankatahara', 'shashti', 'kiruthigai', 'shivaratri', 'vasthu', 'muhurtham'];
   const pl = order.filter((k) => marks[k]).map((k) => `<li><span class="d" style="min-width:0;flex:0 0 auto">${esc(markName(k, L()))}:</span><span>${marks[k].map((d) => `<button type="button" class="link" data-date="${iso(y, m, d)}">${sm} ${d}</button>`).join(', ')}</span></li>`).join('');
   const k = KURAL[m - 1];
@@ -196,7 +202,8 @@ function renderMonth() {
   el.innerHTML = `<article class="page" id="monthPage">
     <div class="hero"><div class="hero-art" aria-hidden="true">${scene(y, m)}</div>
     <div class="hero-txt"><div><h1 class="m-title">${esc(monthName(m))} ${y}</h1><div class="m-sub">${esc(monthSpan(y, m))}</div></div>
-    <div class="legend"><span><i class="lg-hol"></i>${esc(T('govHoliday'))}</span><span><b class="lg-star">★</b>${esc(markName('muhurtham', L()))}</span><span><i class="lg-am"></i>${esc(markName('amavasai', L()).split(' (')[0])}</span><span><i class="lg-pm"></i>${esc(markName('pournami', L()).split(' (')[0])}</span><span><i class="lg-ev"></i>${esc(T('myEvents'))}</span></div></div></div>
+    <div class="legend"><span><i class="lg-hol"></i>${esc(T('govHoliday'))}</span><span><b class="lg-star">★</b>${esc(markName('muhurtham', L()))}</span><span><i class="lg-am"></i>${esc(markName('amavasai', L()).split(' (')[0])}</span><span><i class="lg-pm"></i>${esc(markName('pournami', L()).split(' (')[0])}</span><span><i class="lg-ev"></i>${esc(T('myEvents'))}</span></div>
+    <div class="rlegend">${RELIGIONS.filter((x) => S.rel.includes(x)).map((x) => `<button type="button" data-relsheet><i class="rdot r-${x}"></i>${esc(relName(x, L()))}</button>`).join('')}<button type="button" data-relsheet>⚙ ${esc(T('religions'))}</button></div></div></div>
     <div class="grid" id="monthGrid">${wk}${cells}</div>
     <div class="cards">
       <section class="card"><h3>🏛 ${esc(T('festHol'))}</h3><ul>${fl}</ul><p class="note">${esc(S.hol === 'TN' ? T('holTN') : T('holIN'))} · ${esc(offY ? T('official') : T('projected'))}</p></section>
@@ -209,7 +216,9 @@ function renderMonth() {
 function detailHtml(y, m, d) {
   const { yd, i } = rec(y, m, d), x = dayDetail(yd, i), r = x.d, off = r.off;
   const wd = wkLong()[r.wd];
-  const fest = r.fest.map((f) => `<span class="chip ${isHol(f) ? 'hol' : ''}">${esc(festName(f.id, L()))}${isHol(f) ? ' · ' + esc(T('govHoliday')) : ''}${f.tentative ? ' ☾' : ''}</span>`);
+  const sf = r.fest.filter(shown);
+  const fest = sf.map((f) => `<span class="chip rel r-${f.rel} ${isHol(f) ? 'hol' : ''}">${esc(festName(f.id, L()))}${isHol(f) ? ' · ' + esc(T('govHoliday')) : ''}${f.tentative ? ' ☾' : ''}</span>`);
+  const srcs = sf.length ? `<ul class="srcs">${sf.map((f) => `<li><i class="rdot r-${f.rel}"></i><span><b>${esc(relName(f.rel, L()))}</b> · ${esc(festName(f.id, L()))}: ${esc(T('source'))}: ${esc(srcText(f))}${f.tentative ? ` · <b class="tent-note" style="display:inline">${esc(T('tentative'))}</b>` : ''}</span></li>`).join('')}</ul>` : '';
   const marks = [...r.marks].map((k) => `<span class="chip ${k === 'muhurtham' ? 'muh' : ''}">${k === 'muhurtham' ? '★ ' : ''}${esc(markName(k, L()))}</span>`);
   const evs = eventsOn(y, m, d);
   const evChips = evs.map((e) => `<span class="chip ev">${esc(e.title)}</span>`);
@@ -226,7 +235,7 @@ function detailHtml(y, m, d) {
   return `<div class="dd" data-day="${iso(y, m, d)}">
     <div class="dd-head"><div class="dd-big">${d}</div><div class="dd-h"><b>${esc(monthName(m))} ${y}, ${esc(wd)}</b><span>${esc(tamilMonth(r.tm))} ${r.td} · ${esc(yearName(r.ty))} ${esc(T('yearName'))}</span><span>${esc(T('lunarMonth'))}: ${esc(lunar)} · ${esc(paksha)}</span></div>
     <div class="dd-nav"><button type="button" class="hbtn" data-step="-1" aria-label="${esc(T('prev'))}"><svg class="i"><use href="#i-left"/></svg></button><button type="button" class="hbtn" data-step="1" aria-label="${esc(T('next'))}"><svg class="i"><use href="#i-right"/></svg></button></div></div>
-    ${fest.length || marks.length || evChips.length ? `<div class="chips">${fest.join('')}${marks.join('')}${evChips.join('')}</div>` : ''}
+    ${fest.length || marks.length || evChips.length ? `<div class="chips">${fest.join('')}${marks.join('')}${evChips.join('')}</div>` : ''}${srcs}
     ${r.marks.has('muhurtham') ? `<p class="note" style="margin:4px 0 0">★ ${esc(T('muhurthamNote'))}</p>` : ''}
     <div class="sec"><h4>${esc(T('nallaNeram'))}</h4><div class="rows">
       <div class="row good"><span class="k">${esc(T('nallaNeram'))}</span><span class="v">${nalla}</span></div>
@@ -276,9 +285,9 @@ function renderYear() {
     for (let i = 0; i < firstWd; i++) g += '<span></span>';
     for (let d = 1; d <= nd; d++) {
       const r = yd.days[yd.first + Math.round((Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 1)) / DAY)];
-      const c = []; if (r.wd === 0) c.push('sun'); if (r.fest.some(isHol)) c.push('hol'); else if (r.fest.length) c.push('fest');
+      const c = []; if (r.wd === 0) c.push('sun'); const sfy = r.fest.filter(shown); if (r.fest.some(isHol)) c.push('hol'); else if (sfy.length) c.push('fest', 'r-' + sfy[0].rel);
       if (y === t0.y && m === t0.m && d === t0.d) c.push('today');
-      const tip = r.fest.map((x) => festName(x.id, L())).join(', ');
+      const tip = r.fest.filter(shown).map((x) => festName(x.id, L())).join(', ');
       g += `<button type="button" class="${c.join(' ')}" data-date="${iso(y, m, d)}" title="${esc(tip)}" aria-label="${d} ${esc(monthName(m))}${tip ? ', ' + esc(tip) : ''}">${d}</button>`;
     }
     html += `<section class="mini"><h3><button type="button" data-month="${m}">${esc(monthName(m))}</button><small>${esc(tamilMonth(f.tm))} ${f.td} – ${esc(tamilMonth(l.tm))} ${l.td}</small></h3><div class="mg">${g}</div></section>`;
@@ -286,19 +295,35 @@ function renderYear() {
   $('#viewYear').innerHTML = html + '</div>';
 }
 
+// ── religions filter (shared by the festivals view, the month legend and the menu) ──
+function relChips() {
+  return `<div class="relchips" role="group" aria-label="${esc(T('religions'))}">${RELIGIONS.map((x) => `<button type="button" class="r-${x}" data-rel="${x}" aria-pressed="${S.rel.includes(x)}"><i class="rdot"></i>${esc(relName(x, L()))}</button>`).join('')}</div>`;
+}
+function toggleRel(x) {
+  S.rel = S.rel.includes(x) ? S.rel.filter((r) => r !== x) : RELIGIONS.filter((r) => r === x || S.rel.includes(r));
+  saveS(); render();
+}
+function relSheet() {
+  const el = openLayer(T('religions'), `<p style="margin:0 0 10px">${esc(T('religionsHint'))}</p><div id="relBox">${relChips()}</div>`,
+    `<button type="button" class="btn ghost" id="relAll">${esc(T('all'))}</button><button type="button" class="btn" data-close>OK</button>`);
+  const box = el.querySelector('#relBox');
+  box.addEventListener('click', (e) => { const b = e.target.closest('[data-rel]'); if (!b) return; toggleRel(b.dataset.rel); box.innerHTML = relChips(); });
+  el.querySelector('#relAll').addEventListener('click', () => { S.rel = RELIGIONS.slice(); saveS(); render(); box.innerHTML = relChips(); });
+}
+
 // ── festivals view ──
 function renderFest() {
   const y = cur.y, yd = Y(y), q = festQuery.trim().toLowerCase();
   const rows = [];
-  yd.days.forEach((r) => { if (r.y !== y) return; for (const f of r.fest) { if (festFilter === 'hol' && !isHol(f)) continue; const nm = festName(f.id, L()); if (q && !(nm.toLowerCase().includes(q) || festName(f.id, 'en').toLowerCase().includes(q))) continue; rows.push({ r, f, nm }); } });
+  yd.days.forEach((r) => { if (r.y !== y) return; for (const f of r.fest) { if (!shown(f)) continue; if (festFilter === 'hol' && !isHol(f)) continue; const nm = festName(f.id, L()); if (q && !(nm.toLowerCase().includes(q) || festName(f.id, 'en').toLowerCase().includes(q))) continue; rows.push({ r, f, nm }); } });
   let html = `<div class="fest-tools"><label class="search"><svg class="i"><use href="#i-search"/></svg><input type="search" id="festQ" placeholder="${esc(T('search'))}" value="${esc(festQuery)}" aria-label="${esc(T('search'))}"></label>
-    <div class="seg"><button type="button" data-ff="all" aria-selected="${festFilter === 'all'}">${esc(T('all'))}</button><button type="button" data-ff="hol" aria-selected="${festFilter === 'hol'}">${esc(T('holidaysOnly'))}</button></div></div><div id="festList">`;
+    <div class="seg"><button type="button" data-ff="all" aria-selected="${festFilter === 'all'}">${esc(T('all'))}</button><button type="button" data-ff="hol" aria-selected="${festFilter === 'hol'}">${esc(T('holidaysOnly'))}</button></div>${relChips()}</div><div id="festList">`;
   if (!rows.length) html += `<div class="empty">${esc(T('noResults'))}</div>`;
   let lastM = 0;
   for (const { r, f, nm } of rows) {
     if (r.m !== lastM) { if (lastM) html += '</div>'; html += `<div class="fest-month"><h3>${esc(monthName(r.m))} ${y}</h3>`; lastM = r.m; }
     const tm = `${tamilMonth(r.tm)} ${r.td}`;
-    html += `<button type="button" class="frow ${isHol(f) ? 'hol' : ''}" data-date="${iso(r.y, r.m, r.d)}"><span class="fd"><b>${r.d}</b><small>${esc(wkShort()[r.wd])}</small></span><span><b>${esc(nm)}</b>${isHol(f) ? `<span class="tag">${esc(T('govHoliday'))}</span>` : ''}${f.official && isHol(f) ? `<span class="tag off">${esc(T('official'))}</span>` : ''}${f.tentative ? `<span class="tag tent" title="${esc(T('tentative'))}">☾</span>` : ''}<br><small class="note">${esc(tm)}</small></span></button>`;
+    html += `<button type="button" class="frow ${isHol(f) ? 'hol' : ''}" data-date="${iso(r.y, r.m, r.d)}"><span class="fd"><b>${r.d}</b><small>${esc(wkShort()[r.wd])}</small></span><span><b>${esc(nm)}</b>${isHol(f) ? `<span class="tag">${esc(T('govHoliday'))}</span>` : ''}${f.official && isHol(f) ? `<span class="tag off">${esc(T('official'))}</span>` : ''}${f.tentative ? `<small class="tent-note">☾ ${esc(T('tentative'))}</small>` : '<br>'}<small class="note"><i class="rdot fn-dot r-${f.rel}"></i>${esc(relName(f.rel, L()))} · ${esc(tm)} · ${esc(T('source'))}: ${esc(srcText(f))}</small></span></button>`;
   }
   if (lastM) html += '</div>';
   html += `</div><p class="note" style="padding:10px">${esc(S.hol === 'TN' ? T('holTN') : T('holIN'))}: ${esc(OFFICIAL_TN[y] && S.hol === 'TN' ? T('official') : T('projected'))}. ☾ ${esc(T('islamicNote'))} ${esc(T('method'))}</p>`;
@@ -425,6 +450,7 @@ function menuSheet() {
     <div class="mhead">${esc(T('holidays'))}</div>
     <label class="mitem"><svg class="i"><use href="#i-cal"/></svg><span>${esc(T('holidays'))}</span><select id="mHol"><option value="TN" ${S.hol === 'TN' ? 'selected' : ''}>${esc(T('holTN'))}</option><option value="IN" ${S.hol === 'IN' ? 'selected' : ''}>${esc(T('holIN'))}</option></select></label>
     <div class="mhead">IBI Calendar</div>
+    <button type="button" class="mitem" data-act="religions"><svg class="i"><use href="#i-list"/></svg><span>${esc(T('religions'))}</span></button>
     <button type="button" class="mitem" data-act="theme"><svg class="i"><use href="#i-moon"/></svg><span>${esc(T('theme'))}</span><i class="switch ${dark ? 'on' : ''}" aria-hidden="true"></i></button>
     <button type="button" class="mitem" data-act="install"><svg class="i"><use href="#i-install"/></svg><span>${esc(T('installApp'))}</span></button>
     <button type="button" class="mitem" data-act="share"><svg class="i"><use href="#i-copy"/></svg><span>${esc(T('share'))}</span></button>
@@ -443,7 +469,7 @@ function menuSheet() {
     const a = b.dataset.act;
     if (a === 'theme') { toggleTheme(); b.querySelector('.switch').classList.toggle('on', isDark()); return; }
     closeTop().then(() => {
-      if (a === 'lang') langSheet(); else if (a === 'locate') locate(); else if (a === 'install') doInstall(); else if (a === 'share') { if (window.IBIShare) window.IBIShare.open(); }
+      if (a === 'lang') langSheet(); else if (a === 'religions') relSheet(); else if (a === 'locate') locate(); else if (a === 'install') doInstall(); else if (a === 'share') { if (window.IBIShare) window.IBIShare.open(); }
       else if (a === 'goto') gotoSheet(); else if (a === 'print') { if (view !== 'month') { view = 'month'; render(); } setTimeout(() => window.print(), 150); }
       else if (a === 'ics') downloadIcs(); else if (a === 'backup') downloadBackup(); else if (a === 'restore') pickRestore(); else if (a === 'about') aboutSheet();
     });
@@ -465,7 +491,7 @@ function gotoSheet() {
 }
 function aboutSheet() {
   openLayer(T('about'), `<p><b>IBI Calendar v${VERSION}</b> · India Business International</p>
-    <p>${esc(T('method'))}</p><p>${esc(T('muhurthamNote'))}</p><p>☾ ${esc(T('islamicNote'))}</p>
+    <p>${esc(T('method'))}</p><h3 style="margin:12px 0 4px;font-size:16px">${esc(T('source'))}</h3><ul class="srcs">${['fixed', 'computus', 'solar', 'lunar', 'hijri', 'parsi', 'official'].map((k) => `<li>• ${esc(T('src_' + k))}</li>`).join('')}</ul><p>${esc(T('muhurthamNote'))}</p><p>☾ ${esc(T('islamicNote'))}</p>
     <p class="note">${esc(T('shortcuts'))}</p>
     <p class="note">Gowri Panchangam table as published in the Pambu Panchangam. Planet positions: astronomy-engine (MIT licence). Thirukkural: classical text.</p>`, `<button type="button" class="btn" data-close>${esc(T('close'))}</button>`);
 }
@@ -476,7 +502,7 @@ function downloadIcs() {
   const icsEsc = (s) => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
   const ev = (uid, y1, m1, d1, title, desc, yearly) => { const n = new Date(Date.UTC(y1, m1 - 1, d1 + 1)); lines.push('BEGIN:VEVENT', `UID:${uid}@calendar.indiabusinessinternational.online`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${y1}${pad(m1)}${pad(d1)}`, `DTEND;VALUE=DATE:${n.getUTCFullYear()}${pad(n.getUTCMonth() + 1)}${pad(n.getUTCDate())}`, `SUMMARY:${icsEsc(title)}`); if (desc) lines.push(`DESCRIPTION:${icsEsc(desc)}`); if (yearly) lines.push('RRULE:FREQ=YEARLY'); lines.push('TRANSP:TRANSPARENT', 'END:VEVENT'); };
-  yd.days.forEach((r) => { if (r.y !== y) return; for (const f of r.fest) ev(`${f.id}-${y}`, r.y, r.m, r.d, festName(f.id, L()) + (isHol(f) ? ' (' + T('govHoliday') + ')' : ''), `${tamilMonth(r.tm)} ${r.td}`); });
+  yd.days.forEach((r) => { if (r.y !== y) return; for (const f of r.fest) if (shown(f)) ev(`${f.id}-${y}`, r.y, r.m, r.d, festName(f.id, L()) + (isHol(f) ? ' (' + T('govHoliday') + ')' : ''), `${relName(f.rel, L())} · ${tamilMonth(r.tm)} ${r.td} · ${T('source')}: ${srcText(f)}${f.tentative ? ' · ' + T('tentative') : ''}`); });
   events().forEach((e) => { const [ey, em, ed] = e.date.split('-').map(Number); ev('my-' + e.id, ey, em, ed, e.title, '', e.yearly); });
   lines.push('END:VCALENDAR');
   saveFile(`IBI-Calendar-${y}.ics`, lines.join('\r\n'), 'text/calendar');
@@ -499,7 +525,7 @@ function pickRestore() {
       if (!ok) { toast(T('badFile')); return; }
       confirmSheet(T('restoreConfirm'), () => {
         LS.set('events', o.data.events.map((e) => ({ id: String(e.id || Date.now().toString(36) + Math.random().toString(36).slice(2, 5)), title: e.title.slice(0, 80), date: e.date, yearly: !!e.yearly })));
-        if (o.data.settings) { const s = o.data.settings; if (LANGS.some((l) => l.code === s.lang)) S.lang = s.lang; if (s.place) S.place = s.place; if (s.custom) S.custom = s.custom; if (s.hol === 'TN' || s.hol === 'IN') S.hol = s.hol; saveS(); }
+        if (o.data.settings) { const s = o.data.settings; if (LANGS.some((l) => l.code === s.lang)) S.lang = s.lang; if (s.place) S.place = s.place; if (s.custom) S.custom = s.custom; if (s.hol === 'TN' || s.hol === 'IN') S.hol = s.hol; if (Array.isArray(s.rel)) S.rel = s.rel.filter((r) => RELIGIONS.includes(r)); saveS(); }
         render(); toast(T('restored'));
       });
     });
@@ -602,7 +628,7 @@ function bind() {
   $('#installTop').addEventListener('click', doInstall);
   $('#installBannerBtn').addEventListener('click', doInstall);
   $('#installBannerX').addEventListener('click', () => { LS.set('installDismissed', Date.now()); $('#installBanner').hidden = true; });
-  $('#viewMonth').addEventListener('click', (e) => { const c = e.target.closest('[data-date]'); if (!c) return; const [y, m, d] = c.dataset.date.split('-').map(Number); selectDay(y, m, d, true); maybeShowBanner(); });
+  $('#viewMonth').addEventListener('click', (e) => { if (e.target.closest('[data-relsheet]')) { relSheet(); return; } const c = e.target.closest('[data-date]'); if (!c) return; const [y, m, d] = c.dataset.date.split('-').map(Number); selectDay(y, m, d, true); maybeShowBanner(); });
   $('#sidePanel').addEventListener('click', (e) => onDetailClick(e, null));
   $('#viewYear').addEventListener('click', (e) => {
     const mb = e.target.closest('[data-month]'); if (mb) { view = 'month'; cur.m = +mb.dataset.month; sel = { y: cur.y, m: cur.m, d: 1 }; render(); window.scrollTo(0, 0); return; }
@@ -610,6 +636,7 @@ function bind() {
   });
   $('#viewFest').addEventListener('click', (e) => {
     const ff = e.target.closest('[data-ff]'); if (ff) { festFilter = ff.dataset.ff; renderFest(); return; }
+    const rb = e.target.closest('[data-rel]'); if (rb) { toggleRel(rb.dataset.rel); return; }
     const c = e.target.closest('[data-date]'); if (!c) return; const [y, m, d] = c.dataset.date.split('-').map(Number); view = 'month'; cur = { y, m }; sel = { y, m, d }; render(); if (!wide()) openDay(y, m, d); window.scrollTo(0, 0);
   });
   $('#viewFest').addEventListener('input', (e) => { if (e.target.id !== 'festQ') return; festQuery = e.target.value; const pos = e.target.selectionStart; renderFest(); const q = $('#festQ'); q.focus(); try { q.setSelectionRange(pos, pos); } catch (er) { /* type=search */ } });

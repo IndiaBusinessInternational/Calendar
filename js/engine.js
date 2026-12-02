@@ -119,59 +119,116 @@ const MUH_BAD_MONTH = new Set([3, 5, 8]);
 
 // ── festival rules ──
 // lunar months (amanta): 0 Chaitra … 11 Phalguna. Tamil (solar) months: 0 Chithirai … 11 Panguni. Tithi 0-29 (14 Pournami, 29 Amavasai).
+// rel: hindu, muslim, christian, sikh, jain, buddhist, parsi, national. Each rule is calculated for any year:
+// greg = fixed date · easter = Gregorian computus ± days · solar = Sun entering a sign (Tamil month/day) ·
+// solarNak / solarTithi / lunar = Moon star or tithi from Sun and Moon positions · hijri = Islamic month from the
+// new moon and crescent visibility in India (tentative) · parsi = Shahenshahi calendar day (365-day year, no leap day).
+export const RELIGIONS = ['hindu', 'muslim', 'christian', 'sikh', 'jain', 'buddhist', 'parsi', 'national'];
 export const FESTIVALS = [
-  { id: 'newYear', r: { greg: [1, 1] }, gov: 'TN IN' },
-  { id: 'bhogi', r: { solar: [9, 1], add: -1 } },
-  { id: 'pongal', r: { solar: [9, 1] }, gov: 'TN' },
-  { id: 'thiruvalluvar', r: { solar: [9, 2] }, gov: 'TN' },
-  { id: 'uzhavar', r: { solar: [9, 3] }, gov: 'TN' },
-  { id: 'republic', r: { greg: [1, 26] }, gov: 'TN IN' },
-  { id: 'thaipusam', r: { solarNak: [9, 7] }, gov: 'TN' },
-  { id: 'thaiAmavasai', r: { solarTithi: [9, 29, 'noon'] } },
-  { id: 'vasantPanchami', r: { lunar: [10, 4, 'noon'] } },
-  { id: 'rathaSaptami', r: { lunar: [10, 6, 'sunrise'] } },
-  { id: 'maasiMagam', r: { solarNak: [10, 9] } },
-  { id: 'shivaratri', r: { lunar: [10, 28, 'midnight'] } },
-  { id: 'holi', r: { lunar: [11, 14, 'sunset'], add: 1 } },
-  { id: 'panguniUthiram', r: { solarNak: [11, 11] } },
-  { id: 'ugadi', r: { lunar: [0, 0, 'sunrise'] }, gov: 'TN' },
-  { id: 'ramaNavami', r: { lunar: [0, 8, 'noon'] } },
-  { id: 'mahavir', r: { lunar: [0, 12, 'sunrise'] }, gov: 'TN IN' },
-  { id: 'tamilNewYear', r: { solar: [0, 1] }, gov: 'TN' },
-  { id: 'ambedkar', r: { greg: [4, 14] }, gov: 'TN' },
-  { id: 'goodFriday', r: { easter: -2 }, gov: 'TN IN' },
-  { id: 'easter', r: { easter: 0 } },
-  { id: 'chithraPournami', r: { solarTithi: [0, 14, 'noon'] } },
-  { id: 'akshayaTritiya', r: { lunar: [1, 2, 'sunrise'] } },
-  { id: 'mayDay', r: { greg: [5, 1] }, gov: 'TN' },
-  { id: 'buddhaPurnima', r: { lunar: [1, 14, 'noon'] }, gov: 'IN' },
-  { id: 'vaikasiVisakam', r: { solarNak: [1, 15] } },
-  { id: 'guruPurnima', r: { lunar: [3, 14, 'noon'] } },
-  { id: 'aadiPerukku', r: { solar: [3, 18] } },
-  { id: 'aadiPooram', r: { solarNak: [3, 10, 'sunrise', 'last'] } },
-  { id: 'aadiAmavasai', r: { solarTithi: [3, 29, 'noon'] } },
-  { id: 'independence', r: { greg: [8, 15] }, gov: 'TN IN' },
-  { id: 'rakshaBandhan', r: { lunar: [4, 14, 'sunrise'] } },
-  { id: 'krishnaJayanthi', r: { lunar: [4, 22, 'sunrise'] }, gov: 'TN' },
-  { id: 'onam', r: { solarNak: [4, 21, 'sunrise', null] } },
-  { id: 'vinayagar', r: { lunar: [5, 3, 'noon'] }, gov: 'TN' },
-  { id: 'mahalaya', r: { solarTithi: [5, 29, 'noon'] } },
-  { id: 'navaratri', r: { lunar: [6, 0, 'sunrise'] } },
-  { id: 'gandhi', r: { greg: [10, 2] }, gov: 'TN IN' },
-  { id: 'ayudhaPooja', r: { lunar: [6, 8, 'noon'] }, gov: 'TN' },
-  { id: 'vijayadasami', r: { lunar: [6, 9, 'aparahna'] }, gov: 'TN IN' },
-  { id: 'deepavali', r: { lunar: [6, 28, 'arunodaya'] }, gov: 'TN IN' },
-  { id: 'skandaSashti', r: { solarTithi: [6, 5, 'noon'] } },
-  { id: 'guruNanak', r: { lunar: [7, 14, 'sunrise'] }, gov: 'IN' },
-  { id: 'karthigaiDeepam', r: { solarNak: [7, 2, 'sunset'] } },
-  { id: 'vaikuntaEkadasi', r: { solarTithi: [8, 10, 'sunrise'] } },
-  { id: 'arudra', r: { solarNak: [8, 5] } },
-  { id: 'hanumanJayanthi', r: { solarTithi: [8, 29, 'noon'] } },
-  { id: 'christmas', r: { greg: [12, 25] }, gov: 'TN IN' },
-  { id: 'ramzan', r: { hijri: [10, 1] }, gov: 'TN IN', tentative: true },
-  { id: 'bakrid', r: { hijri: [12, 10] }, gov: 'TN IN', tentative: true },
-  { id: 'muharram', r: { hijri: [1, 10] }, gov: 'TN IN', tentative: true },
-  { id: 'miladUnNabi', r: { hijri: [3, 12] }, gov: 'TN IN', tentative: true }
+  // national and civic
+  { id: 'newYear', rel: 'national', r: { greg: [1, 1] }, gov: 'TN IN' },
+  { id: 'republic', rel: 'national', r: { greg: [1, 26] }, gov: 'TN IN' },
+  { id: 'thiruvalluvar', rel: 'national', r: { solar: [9, 2] }, gov: 'TN' },
+  { id: 'ambedkar', rel: 'national', r: { greg: [4, 14] }, gov: 'TN' },
+  { id: 'mayDay', rel: 'national', r: { greg: [5, 1] }, gov: 'TN' },
+  { id: 'independence', rel: 'national', r: { greg: [8, 15] }, gov: 'TN IN' },
+  { id: 'gandhi', rel: 'national', r: { greg: [10, 2] }, gov: 'TN IN' },
+  // Hindu
+  { id: 'bhogi', rel: 'hindu', r: { solar: [9, 1], add: -1 } },
+  { id: 'pongal', rel: 'hindu', r: { solar: [9, 1] }, gov: 'TN' },
+  { id: 'uzhavar', rel: 'hindu', r: { solar: [9, 3] }, gov: 'TN' },
+  { id: 'thaipusam', rel: 'hindu', r: { solarNak: [9, 7] }, gov: 'TN' },
+  { id: 'thaiAmavasai', rel: 'hindu', r: { solarTithi: [9, 29, 'noon'] } },
+  { id: 'vasantPanchami', rel: 'hindu', r: { lunar: [10, 4, 'noon'] } },
+  { id: 'rathaSaptami', rel: 'hindu', r: { lunar: [10, 6, 'sunrise'] } },
+  { id: 'ravidas', rel: 'hindu', r: { lunar: [10, 14, 'sunrise'] } },
+  { id: 'maasiMagam', rel: 'hindu', r: { solarNak: [10, 9] } },
+  { id: 'shivaratri', rel: 'hindu', r: { lunar: [10, 28, 'midnight'] } },
+  { id: 'holikaDahan', rel: 'hindu', r: { lunar: [11, 14, 'holika'] } },
+  { id: 'holi', rel: 'hindu', r: { lunar: [11, 14, 'holika'], add: 1 } },
+  { id: 'panguniUthiram', rel: 'hindu', r: { solarNak: [11, 11] } },
+  { id: 'ugadi', rel: 'hindu', r: { lunar: [0, 0, 'sunrise'] }, gov: 'TN' },
+  { id: 'ramaNavami', rel: 'hindu', r: { lunar: [0, 8, 'noon'] } },
+  { id: 'hanumanNorth', rel: 'hindu', r: { lunar: [0, 14, 'sunrise'] } },
+  { id: 'tamilNewYear', rel: 'hindu', r: { solar: [0, 1] }, gov: 'TN' },
+  { id: 'vishu', rel: 'hindu', r: { solar: [0, 1] } },
+  { id: 'chithraPournami', rel: 'hindu', r: { solarTithi: [0, 14, 'noon'] } },
+  { id: 'akshayaTritiya', rel: 'hindu', r: { lunar: [1, 2, 'sunrise'] } },
+  { id: 'vaikasiVisakam', rel: 'hindu', r: { solarNak: [1, 15] } },
+  { id: 'rathYatra', rel: 'hindu', r: { lunar: [3, 1, 'sunrise'] } },
+  { id: 'guruPurnima', rel: 'hindu', r: { lunar: [3, 14, 'noon'] } },
+  { id: 'aadiPerukku', rel: 'hindu', r: { solar: [3, 18] } },
+  { id: 'aadiPooram', rel: 'hindu', r: { solarNak: [3, 10, 'sunrise', 'last'] } },
+  { id: 'aadiAmavasai', rel: 'hindu', r: { solarTithi: [3, 29, 'noon'] } },
+  { id: 'nagPanchami', rel: 'hindu', r: { lunar: [4, 4, 'noon'] } },
+  { id: 'rakshaBandhan', rel: 'hindu', r: { lunar: [4, 14, 'sunrise'] } },
+  { id: 'krishnaJayanthi', rel: 'hindu', r: { lunar: [4, 22, 'sunrise'] }, gov: 'TN' },
+  { id: 'onam', rel: 'hindu', r: { solarNak: [4, 21, 'sunrise', null] } },
+  { id: 'vinayagar', rel: 'hindu', r: { lunar: [5, 3, 'noon'] }, gov: 'TN' },
+  { id: 'mahalaya', rel: 'hindu', r: { solarTithi: [5, 29, 'noon'] } },
+  { id: 'navaratri', rel: 'hindu', r: { lunar: [6, 0, 'sunrise'] } },
+  { id: 'durgaAshtami', rel: 'hindu', r: { lunar: [6, 7, 'sunrise'] } },
+  { id: 'ayudhaPooja', rel: 'hindu', r: { lunar: [6, 8, 'noon'] }, gov: 'TN' },
+  { id: 'vijayadasami', rel: 'hindu', r: { lunar: [6, 9, 'aparahna'] }, gov: 'TN IN' },
+  { id: 'valmiki', rel: 'hindu', r: { lunar: [6, 14, 'sunrise'] } },
+  { id: 'karvaChauth', rel: 'hindu', r: { lunar: [6, 18, 'moonrise'] } },
+  { id: 'dhanteras', rel: 'hindu', r: { lunar: [6, 27, 'sunset'] } },
+  { id: 'deepavali', rel: 'hindu', r: { lunar: [6, 28, 'arunodaya'] }, gov: 'TN IN' },
+  { id: 'lakshmiPuja', rel: 'hindu', r: { lunar: [6, 29, 'sunset'] } },
+  { id: 'govardhan', rel: 'hindu', r: { lunar: [7, 0, 'sunrise'] } },
+  { id: 'bhaiDooj', rel: 'hindu', r: { lunar: [7, 1, 'aparahna'] } },
+  { id: 'skandaSashti', rel: 'hindu', r: { solarTithi: [6, 5, 'noon'] } },
+  { id: 'chhath', rel: 'hindu', r: { lunar: [7, 5, 'sunset'] } },
+  { id: 'karthigaiDeepam', rel: 'hindu', r: { solarNak: [7, 2, 'sunset'] } },
+  { id: 'vaikuntaEkadasi', rel: 'hindu', r: { solarTithi: [8, 10, 'sunrise'] } },
+  { id: 'arudra', rel: 'hindu', r: { solarNak: [8, 5] } },
+  { id: 'hanumanJayanthi', rel: 'hindu', r: { solarTithi: [8, 29, 'noon'] } },
+  // Christian
+  { id: 'epiphany', rel: 'christian', r: { greg: [1, 6] } },
+  { id: 'ashWednesday', rel: 'christian', r: { easter: -46 } },
+  { id: 'palmSunday', rel: 'christian', r: { easter: -7 } },
+  { id: 'maundyThursday', rel: 'christian', r: { easter: -3 } },
+  { id: 'goodFriday', rel: 'christian', r: { easter: -2 }, gov: 'TN IN' },
+  { id: 'easter', rel: 'christian', r: { easter: 0 } },
+  { id: 'ascension', rel: 'christian', r: { easter: 39 } },
+  { id: 'pentecost', rel: 'christian', r: { easter: 49 } },
+  { id: 'assumption', rel: 'christian', r: { greg: [8, 15] } },
+  { id: 'velankanni', rel: 'christian', r: { greg: [9, 8] } },
+  { id: 'allSouls', rel: 'christian', r: { greg: [11, 2] } },
+  { id: 'christmasEve', rel: 'christian', r: { greg: [12, 24] } },
+  { id: 'christmas', rel: 'christian', r: { greg: [12, 25] }, gov: 'TN IN' },
+  // Muslim (Hijri month, day). The nights (Shab) are shown on the evening they begin.
+  { id: 'islamicNewYear', rel: 'muslim', r: { hijri: [1, 1] }, tentative: true },
+  { id: 'muharram', rel: 'muslim', r: { hijri: [1, 10] }, gov: 'TN IN', tentative: true },
+  { id: 'miladUnNabi', rel: 'muslim', r: { hijri: [3, 12] }, gov: 'TN IN', tentative: true },
+  { id: 'shabEMiraj', rel: 'muslim', r: { hijri: [7, 27], add: -1 }, tentative: true },
+  { id: 'shabEBarat', rel: 'muslim', r: { hijri: [8, 15], add: -1 }, tentative: true },
+  { id: 'ramadanStart', rel: 'muslim', r: { hijri: [9, 1] }, tentative: true },
+  { id: 'shabEQadr', rel: 'muslim', r: { hijri: [9, 27], add: -1 }, tentative: true },
+  { id: 'ramzan', rel: 'muslim', r: { hijri: [10, 1] }, gov: 'TN IN', tentative: true },
+  { id: 'arafat', rel: 'muslim', r: { hijri: [12, 9] }, tentative: true },
+  { id: 'bakrid', rel: 'muslim', r: { hijri: [12, 10] }, gov: 'TN IN', tentative: true },
+  // Sikh (SGPC lunar dates; Vaisakhi = Sun entering Aries)
+  { id: 'lohri', rel: 'sikh', r: { solar: [9, 1], add: -1 } },
+  { id: 'vaisakhi', rel: 'sikh', r: { solar: [0, 1] } },
+  { id: 'guruArjan', rel: 'sikh', r: { lunar: [2, 3, 'sunrise'] } },
+  { id: 'guruNanak', rel: 'sikh', r: { lunar: [7, 14, 'sunrise'] }, gov: 'IN' },
+  { id: 'guruTeghBahadur', rel: 'sikh', r: { greg: [11, 24] } },
+  { id: 'guruGobindSingh', rel: 'sikh', r: { lunar: [9, 6, 'sunrise'] } },
+  // Jain
+  { id: 'mahavir', rel: 'jain', r: { lunar: [0, 12, 'sunrise'] }, gov: 'TN IN' },
+  { id: 'paryushan', rel: 'jain', r: { lunar: [5, 3, 'sunrise'], add: -7 } },
+  { id: 'samvatsari', rel: 'jain', r: { lunar: [5, 3, 'sunrise'] } },
+  { id: 'dasLakshana', rel: 'jain', r: { lunar: [5, 4, 'sunrise'] } },
+  { id: 'mahavirNirvan', rel: 'jain', r: { lunar: [6, 29, 'sunset'] } },
+  // Buddhist
+  { id: 'buddhaPurnima', rel: 'buddhist', r: { lunar: [1, 14, 'noon'] }, gov: 'IN' },
+  { id: 'asalha', rel: 'buddhist', r: { lunar: [3, 14, 'noon'] } },
+  { id: 'dhammachakra', rel: 'buddhist', r: { greg: [10, 14] } },
+  // Parsi (Shahenshahi calendar, used by most Parsis in India)
+  { id: 'jamshediNavroz', rel: 'parsi', r: { greg: [3, 21] } },
+  { id: 'navroz', rel: 'parsi', r: { parsi: 0 } },
+  { id: 'khordadSal', rel: 'parsi', r: { parsi: 5 } }
 ];
 
 // Official Tamil Nadu Government list where it has been issued (G.O. of 11 Nov 2025 for 2026). It wins over the
@@ -179,6 +236,13 @@ export const FESTIVALS = [
 export const OFFICIAL_TN = {
   2026: { bhogi: [1, 14], pongal: [1, 15], thiruvalluvar: [1, 16], uzhavar: [1, 17], bakrid: [5, 28] }
 };
+const srcOf = (f) => { const r = f.r; return r.greg ? 'fixed' : r.easter != null ? 'computus' : r.solar ? 'solar' : (r.solarNak || r.solarTithi || r.lunar) ? 'lunar' : r.hijri ? 'hijri' : r.parsi != null ? 'parsi' : 'fixed'; };
+// Parsi Shahenshahi year: 365 days, no leap day, so Navroz moves one day earlier after every 29 February.
+// Anchor: Navroz 1394 Y.Z. = 15 Aug 2024 (16 Aug in 2021-2023). Returns the day of the year (0 = 1 Jan).
+function navrozDoy(y) {
+  const t = Date.UTC(2024, 7, 15) + (y - 2024) * 365 * DAY;
+  return Math.round((t - Date.UTC(y, 0, 1)) / DAY);
+}
 function easterDate(Y) {
   const a = Y % 19, b = Math.floor(Y / 100), c = Y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
   const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
@@ -242,6 +306,8 @@ export function buildYear(Y, place) {
   const newMoons = tithi.filter((x) => x.k === 0).map((x) => x.t);
   const lun = newMoons.map((t) => ({ t, sign: Math.floor(norm(bodies(t).sunSid) / 30) }));
   for (let i = 0; i < lun.length; i++) { lun[i].month = (lun[i].sign + 1) % 12; lun[i].adhika = !!(lun[i + 1] && lun[i + 1].sign === lun[i].sign); }
+  // kshaya month (two sankrantis in one lunation, e.g. 1983): that lunation also stands for the month that is dropped
+  for (let i = 0; i + 1 < lun.length; i++) if (lun[i + 1].sign === (lun[i].sign + 2) % 12) lun[i].also = (lun[i].sign + 2) % 12;
   const lunOf = (t) => { let r = null; for (const l of lun) if (l.t <= t) r = l; return r; };
   // per-day panchangam at sunrise
   for (let i = 0; i < D.length; i++) {
@@ -264,6 +330,18 @@ export function buildYear(Y, place) {
         case 'arunodaya': return d.rise - 96 * 60000; case 'aparahna': return d.rise + 0.7 * (d.set - d.rise); case 'moonrise': return d.set + 3 * 3600e3; default: return null;
       }
     };
+    if (rule === 'holika') {
+      // Holika Dahan (Drik rules): Purnima at pradosh (sunset). Bhadra (Vishti) = first half of Purnima. If Bhadra lasts
+      // past midnight and Purnima on the next day lasts beyond 3 prahars (3/4 of daytime), the next evening is chosen
+      // (2026: 3 March). Otherwise the first evening, after Bhadra ends (2025: 13 March).
+      const i1 = cand.find((i) => inSpan(sp, D[i].set));
+      if (i1 == null) return dayOf((sp.start + sp.end) / 2);
+      const d2 = D[i1 + 1]; if (!d2) return i1;
+      if (sp.end > d2.set) return i1 + 1;
+      const bhadraEnd = sp.start + (sp.end - sp.start) / 2;
+      if (bhadraEnd > D[i1].mid1 && sp.end >= d2.rise + 0.75 * (d2.set - d2.rise)) return i1 + 1;
+      return i1;
+    }
     if (rule === 'noon') {
       let best = -1, bestOv = 0;
       for (const i of cand) { const ov = Math.min(D[i].set, sp.end) - Math.max(D[i].rise, sp.start); if (ov > bestOv) { bestOv = ov; best = i; } }
@@ -292,7 +370,7 @@ export function buildYear(Y, place) {
 
   // festivals
   const inYear = (i) => D[i] && D[i].y === Y;
-  const add = (i, f, extra) => { if (i >= 0 && inYear(i)) D[i].fest.push(Object.assign({ id: f.id, gov: f.gov || '', tentative: !!f.tentative }, extra || {})); };
+  const add = (i, f, extra) => { if (i >= 0 && inYear(i)) D[i].fest.push(Object.assign({ id: f.id, rel: f.rel, src: srcOf(f), gov: f.gov || '', tentative: !!f.tentative }, extra || {})); };
   const idxOf = (y, m, d) => Math.round((Date.UTC(y, m - 1, d) - startUtc) / DAY);
   const nearPhase = (i, rule, ph) => { const t = rule === 'sunset' ? D[i].set : D[i].rise; const tt = at(tithi, t); return tt ? Math.min(Math.abs(tt.k - ph), 30 - Math.abs(tt.k - ph)) : 99; };
   for (const f of FESTIVALS) {
@@ -322,9 +400,10 @@ export function buildYear(Y, place) {
       for (const x of tithiDays(k, rule)) if (D[x.i].tm === tm) add(x.i + plus, f);
     } else if (r.lunar) {
       const [lm, k, rule] = r.lunar;
-      for (const x of tithiDays(k, rule)) { const l = lunOf(x.sp.start); if (l && l.month === lm && !l.adhika) add(x.i + plus, f); }
+      for (const x of tithiDays(k, rule)) { const l = lunOf(x.sp.start); if (l && (l.month === lm || l.also === lm) && !l.adhika) add(x.i + plus, f); }
     } else if (r.easter != null) { const [m, d] = easterDate(Y); add(idxOf(Y, m, d) + r.easter, f); }
-    else if (r.hijri) { for (const i of hijriDays(Y, r.hijri[0], r.hijri[1], D, startUtc, place)) add(i, f); }
+    else if (r.hijri) { for (const i of hijriDays(Y, r.hijri[0], r.hijri[1], D, startUtc, place)) add(i + plus, f); }
+    else if (r.parsi != null) { for (const y of [Y - 1, Y]) add(idxOf(y, 1, 1) + navrozDoy(y) + r.parsi, f); }
   }
   // official dates: move the festival to the listed date and mark the year's TN holidays as official
   const off = OFFICIAL_TN[Y];
@@ -332,9 +411,9 @@ export function buildYear(Y, place) {
     for (const [id, md] of Object.entries(off)) {
       D.forEach((d) => { d.fest = d.fest.filter((x) => x.id !== id); });
       const f = FESTIVALS.find((x) => x.id === id), i = idxOf(Y, md[0], md[1]);
-      if (f && D[i]) D[i].fest.push({ id, gov: f.gov || '', tentative: false });
+      if (f && D[i]) D[i].fest.push({ id, rel: f.rel, src: 'official', gov: f.gov || '', tentative: false });
     }
-    D.forEach((d) => d.fest.forEach((x) => { if (x.gov.includes('TN')) { x.official = true; x.tentative = false; } }));
+    D.forEach((d) => d.fest.forEach((x) => { if (x.gov.includes('TN')) { x.official = true; x.tentative = false; x.src = 'official'; } }));
   }
   const out = { year: Y, place, days: D, startUtc, first: idxOf(Y, 1, 1), tithi, nak, yoga, karana, moonSign, ms: Math.round(performance.now() - t0) };
   cache.set(key, out);
@@ -342,8 +421,23 @@ export function buildYear(Y, place) {
   return out;
 }
 
-// Islamic dates (tentative: India follows local moon sighting). Month starts the day after the first evening on which
-// the new crescent can be seen: Moon at least 15 h old at sunset and setting at least 40 min after the Sun.
+// Islamic dates (tentative: India follows local moon sighting). A month starts the day after the first evening on which
+// the new crescent is visible by Yallop's test (NAO Technical Note 69): q > 0.1 at the "best time" (sunset + 4/9 of the
+// Moon's lag). Checked against 29 Indian month starts 2019-2026 (Ramadan, Eid, Bakrid, Muharram, Milad): all match
+// from Chennai and Mumbai.
+function crescentQ(obs, set) {
+  const ms = A.SearchRiseSet(A.Body.Moon, obs, -1, A.MakeTime(new Date(set - 3 * 3600e3)), 1);
+  if (!ms) return -9;
+  const lag = (ms.date.getTime() - set) / 60000;
+  if (lag <= 0) return -9;
+  const tb = A.MakeTime(new Date(set + lag * 4 / 9 * 60000));
+  const se = A.Equator(A.Body.Sun, tb, obs, true, true), me = A.Equator(A.Body.Moon, tb, obs, true, true);
+  const arcv = A.Horizon(tb, obs, me.ra, me.dec, null).altitude - A.Horizon(tb, obs, se.ra, se.dec, null).altitude;
+  const arcl = A.AngleBetween(se.vec, me.vec) * Math.PI / 180;
+  const sd = Math.asin(1737.4 / (me.dist * 149597870.7)) * 180 / Math.PI * 60;
+  const W = sd * (1 - Math.cos(arcl));
+  return (arcv - (11.8371 - 6.3226 * W + 0.7319 * W * W - 0.1018 * W * W * W)) / 10;
+}
 function hijriDays(Y, M, Dd, D, startUtc, place) {
   const out = [], H0 = Math.floor((Y - 622) * 33 / 32) + 1;
   const obs = new A.Observer(place.lat, place.lon, 0);
@@ -356,13 +450,7 @@ function hijriDays(Y, M, Dd, D, startUtc, place) {
     const i = D.findIndex((d) => d.set > conj);
     if (i < 0) continue;
     let first = -1;
-    for (let k = 0; k < 4 && i + k < D.length; k++) {
-      const d = D[i + k], age = (d.set - conj) / 3600e3;
-      if (age < 15) continue;
-      const ms = A.SearchRiseSet(A.Body.Moon, obs, -1, A.MakeTime(new Date(d.set - 3 * 3600e3)), 1);
-      const lag = ms ? (ms.date.getTime() - d.set) / 60000 : 0;
-      if (lag >= 40) { first = i + k + 1; break; }
-    }
+    for (let k = 0; k < 4 && i + k < D.length; k++) if (crescentQ(obs, D[i + k].set) > 0.1) { first = i + k + 1; break; }
     if (first < 0) first = i + 2;
     const idx = first + Dd - 1;
     if (D[idx] && D[idx].y === Y) out.push(idx);
