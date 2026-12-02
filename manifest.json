@@ -1,0 +1,27 @@
+{
+  "name": "IBI Calendar",
+  "short_name": "IBI Calendar",
+  "id": "/ibi-calendar/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "background_color": "#0b0f17",
+  "theme_color": "#0b0f17",
+  "orientation": "any",
+  "lang": "ta",
+  "description": "Tamil and Indian calendar for every year from 1900 to 2125: Tamil months, festivals, Tamil Nadu and Central Government holidays, Amavasai, Pournami, Subha Muhurtham, daily panchangam, Rahu Kalam and Gowri Nalla Neram. Six languages. Works offline. India Business International.",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Today", "url": "./", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ],
+  "categories": ["lifestyle", "productivity", "utilities"],
+  "launch_handler": { "client_mode": "focus-existing" },
+  "related_applications": [
+    { "platform": "webapp", "url": "https://calendar.indiabusinessinternational.online/manifest.json" }
+  ]
+}
